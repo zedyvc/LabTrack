@@ -73,7 +73,7 @@
                     @if (! $lastBackup || \Illuminate\Support\Carbon::parse($lastBackup)->lt(now()->subDays(7)))
                         <div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle me-1"></i>It has been more than a week since the last backup.</div>
                     @endif
-                    <a href="{{ route('admin.backup') }}" class="btn btn-primary w-100"><i class="bi bi-download me-1"></i>Download backup now</a>
+                    <a href="{{ route('admin.backup') }}" class="btn btn-outline-primary w-100" data-no-loading><i class="bi bi-download me-1"></i>Download backup now</a>
                     <details class="mt-3 small">
                         <summary class="fw-semibold">How to restore a backup</summary>
                         <ol class="mt-2 ps-3 mb-0">

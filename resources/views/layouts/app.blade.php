@@ -21,7 +21,7 @@
         'Laboratory' => [
             ['route' => 'bookings.index', 'match' => ['bookings.*'], 'icon' => 'bi-calendar2-week', 'label' => $user->canDo('bookings', 'create') ? 'Lab Booking' : 'Lab Schedule', 'show' => $user->canDo('bookings'),
                 'badge' => $overstayCount ?: ($nav['requests'] ?? 0), 'badgeClass' => $overstayCount ? 'text-bg-danger' : 'badge-accent', 'tip' => $overstayCount ? 'overstaying now' : 'requests waiting'],
-            ['route' => 'sections.index', 'match' => 'sections.*', 'icon' => 'bi-people', 'label' => 'Class Lists', 'show' => $user->canDo('bookings', 'create')],
+            ['route' => 'sections.index', 'match' => 'sections.*', 'icon' => 'bi-people', 'label' => 'Class Lists', 'show' => $user->canViewClassLists()],
         ],
         'Administration' => [
             ['route' => 'access.index', 'match' => 'access.*', 'icon' => 'bi-shield-lock', 'label' => 'Access Control', 'show' => $user->isAdmin()],
@@ -45,7 +45,7 @@
     @include('partials.favicon')
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=13">
     @stack('head')
 </head>
 <body
@@ -65,9 +65,20 @@
     </a>
     <nav class="lt-nav" aria-label="Main">
         @foreach ($navGroups as $group => $items)
-            @php $visible = array_filter($items, fn ($i) => $i['show']); @endphp
+            @php
+                $visible = array_filter($items, fn ($i) => $i['show']);
+                $groupKey = \Illuminate\Support\Str::slug($group);
+                $hasActive = collect($visible)->contains(fn ($i) => request()->routeIs(...(array) $i['match']));
+            @endphp
             @if ($visible)
-                @if (! $loop->first)<div class="lt-nav-label">{{ $group }}</div>@endif
+                {{-- The first group (Dashboard) is always shown; the others fold. Closed by default, except the one holding the current page. --}}
+                @if (! $loop->first)
+                    <div class="lt-nav-group {{ $hasActive ? 'is-open' : '' }}" data-nav-group="{{ $groupKey }}" @if ($hasActive) data-has-active @endif>
+                    <button type="button" class="lt-nav-label" aria-expanded="{{ $hasActive ? 'true' : 'false' }}" aria-controls="nav-{{ $groupKey }}">
+                        <span>{{ $group }}</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div class="lt-nav-items" id="nav-{{ $groupKey }}"><div>
+                @endif
                 @foreach ($visible as $item)
                     <a href="{{ route($item['route']) }}" class="{{ request()->routeIs(...(array) $item['match']) ? 'active' : '' }}"
                        data-nav-tip="{{ $item['label'] }}{{ ! empty($item['badge']) ? ' · '.$item['badge'].' '.$item['tip'] : '' }}"
@@ -78,11 +89,27 @@
                         @endif
                     </a>
                 @endforeach
+                @if (! $loop->first)
+                    </div></div></div>
+                @endif
             @endif
         @endforeach
+        {{-- Re-open the groups this user opened before, before the menu is drawn (no flicker). --}}
+        <script>
+            (function () {
+                var open = [];
+                try { open = JSON.parse(localStorage.getItem('lt-nav-open') || '[]'); } catch (e) { /* storage blocked */ }
+                document.querySelectorAll('[data-nav-group]').forEach(function (g) {
+                    if (open.indexOf(g.getAttribute('data-nav-group')) !== -1) {
+                        g.classList.add('is-open');
+                        g.querySelector('.lt-nav-label').setAttribute('aria-expanded', 'true');
+                    }
+                });
+            })();
+        </script>
     </nav>
-    <button type="button" class="lt-collapse" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" data-nav-tip="Expand menu (Ctrl+B)">
-        <i class="bi bi-chevron-double-left" aria-hidden="true"></i><span class="lt-label">Collapse menu</span>
+    <button type="button" class="lt-collapse" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Collapse menu" data-nav-tip="Expand menu (Ctrl+B)">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i><span class="lt-label">Collapse menu</span>
     </button>
     <button type="button" class="lt-user" data-bs-toggle="modal" data-bs-target="#accountModal" data-nav-tip="{{ $user->name }} · Account settings" aria-label="Account settings for {{ $user->name }}">
         <span class="lt-avatar" aria-hidden="true">{{ $user->initials }}</span>
@@ -210,7 +237,7 @@
 
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 @stack('scripts-before')
-<script src="{{ asset('js/app.js') }}?v=5"></script>
+<script src="{{ asset('js/app.js') }}?v=10"></script>
 @stack('scripts')
 </body>
 </html>

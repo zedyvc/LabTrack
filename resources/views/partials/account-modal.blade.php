@@ -48,18 +48,6 @@
                         </div>
                     </div>
                     <x-field-error name="password" bag="account" />
-                    <hr>
-                    <div class="d-flex align-items-center justify-content-between gap-2">
-                        <div>
-                            <div class="small fw-semibold">Colour theme</div>
-                            <div class="cell-sub">Saved on this device.</div>
-                        </div>
-                        <div class="seg" role="group" aria-label="Colour theme">
-                            <button type="button" data-theme-set="light"><i class="bi bi-sun"></i> Light<i class="bi bi-check2 d-none"></i></button>
-                            <button type="button" data-theme-set="dark"><i class="bi bi-moon-stars"></i> Dark<i class="bi bi-check2 d-none"></i></button>
-                            <button type="button" data-theme-set="auto"><i class="bi bi-circle-half"></i> Auto<i class="bi bi-check2 d-none"></i></button>
-                        </div>
-                    </div>
                 </div>
                 <div class="modal-footer justify-content-between">
                     <button type="submit" form="logout-form" class="btn btn-soft-danger btn-sm px-3">Log Out</button>

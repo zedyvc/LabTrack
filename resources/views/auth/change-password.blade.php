@@ -9,7 +9,7 @@
     @include('partials.favicon')
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=13">
 </head>
 <body>
 <div class="login-right" style="min-height:100vh">
@@ -54,6 +54,6 @@
     </div>
 </div>
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
-<script src="{{ asset('js/app.js') }}?v=4"></script>
+<script src="{{ asset('js/app.js') }}?v=10"></script>
 </body>
 </html>
