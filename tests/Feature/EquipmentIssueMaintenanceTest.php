@@ -153,7 +153,7 @@ class EquipmentIssueMaintenanceTest extends TestCase
         $this->assertSame('Completed', $task->fresh()->status);
         $this->assertSame('Resolved', $issue->fresh()->status);
         $this->assertSame('Working', $e->fresh()->status);
-        $this->actingAs($c)->get("/equipment/{$e->id}")->assertSee('Replaced RAM');
+        $this->actingAs($c)->get("/equipment/{$e->id}?tab=maintenance")->assertSee('Replaced RAM');
     }
 
     /** TC-10 */

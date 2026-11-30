@@ -14,12 +14,12 @@ use Illuminate\Support\Str;
 /** Administrator: restore deleted records, or delete them permanently. */
 class RecycleBinController extends Controller
 {
-    /** URL key => [model class, label] */
+    /** URL key => [model class, label, one item, icon] */
     public const TYPES = [
-        'issues' => [IssueReport::class, 'Issue reports'],
-        'tasks' => [MaintenanceTask::class, 'Maintenance tasks'],
-        'bookings' => [LabBooking::class, 'Lab bookings'],
-        'schedules' => [PreventiveSchedule::class, 'Preventive schedules'],
+        'issues' => [IssueReport::class, 'Issue reports', 'Issue report', 'bi-exclamation-triangle'],
+        'tasks' => [MaintenanceTask::class, 'Maintenance tasks', 'Maintenance task', 'bi-tools'],
+        'bookings' => [LabBooking::class, 'Lab bookings', 'Lab booking', 'bi-calendar3'],
+        'schedules' => [PreventiveSchedule::class, 'Preventive schedules', 'Preventive schedule', 'bi-calendar-check'],
     ];
 
     public function index()
@@ -27,6 +27,8 @@ class RecycleBinController extends Controller
         $groups = collect(self::TYPES)->map(fn ($def, $key) => [
             'key' => $key,
             'label' => $def[1],
+            'singular' => $def[2],
+            'icon' => $def[3],
             'items' => $def[0]::onlyTrashed()->latest('deleted_at')->limit(100)->get()->map(fn ($m) => $this->describe($key, $m)),
         ]);
 

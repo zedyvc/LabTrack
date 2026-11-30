@@ -2,9 +2,8 @@
 @section('title', 'Request the Lab')
 
 @section('content')
-    <a href="{{ route('bookings.index') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to the schedule</a>
-    <h1 class="lt-page-title mt-2">Request the laboratory</h1>
-    <p class="lt-page-sub">Send a request to the laboratory custodian. You will get a notification when it is approved or declined.</p>
+    <x-page-header title="Request the lab" subtitle="The custodian approves or declines it, and you get a notification either way."
+                   :back="route('bookings.index')" back-label="Lab schedule" />
 
     @error('start_time')
         <div class="alert alert-danger py-2"><i class="bi bi-calendar-x me-1"></i>{{ $message }} Choose another time.</div>
@@ -12,7 +11,7 @@
 
     <div class="row g-3">
         <div class="col-lg-7">
-            <form method="POST" action="{{ route('bookings.request.store') }}" class="card" novalidate>
+            <form method="POST" action="{{ route('bookings.request.store') }}" class="card lt-form" novalidate>
                 @csrf
                 <div class="card-body">
                     <div class="row g-3">
