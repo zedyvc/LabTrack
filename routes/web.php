@@ -122,11 +122,15 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     });
 
     // Class lists (saved student names per section)
-    Route::prefix('class-lists')->name('sections.')->middleware('permission:bookings,create')->group(function () {
+    // Class lists: booking staff manage all; teachers see all and manage the ones they made (checked in the controller).
+    Route::prefix('class-lists')->name('sections.')->group(function () {
         Route::get('/', [SectionController::class, 'index'])->name('index');
+        Route::get('/create', [SectionController::class, 'create'])->name('create');
         Route::post('/', [SectionController::class, 'store'])->name('store');
+        Route::get('/{section}/edit', [SectionController::class, 'edit'])->name('edit');
         Route::put('/{section}', [SectionController::class, 'update'])->name('update');
         Route::delete('/{section}', [SectionController::class, 'destroy'])->name('destroy');
+        Route::get('/{section}', [SectionController::class, 'show'])->name('show');
     });
 
     // Access control (Administrator only)

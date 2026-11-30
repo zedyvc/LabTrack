@@ -90,6 +90,7 @@ class LabBookingController extends Controller
         $booking = new LabBooking([
             'section' => $section?->name,
             'teacher_in_charge' => $section?->teacher,
+            'purpose' => $section?->subject,
             'lab_id' => Lab::resolve($request->query('lab'))?->id,
             'booking_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date'))
                 ? $request->query('date') : today()->toDateString(),

@@ -201,7 +201,7 @@ class Version2FeaturesTest extends TestCase
         $section = Section::where('name', '12-ICT A')->firstOrFail();
         $this->assertSame(['Ana Santos', 'Juan Dela Cruz'], $section->students->pluck('name')->all());
 
-        $this->actingAs($c)->get('/bookings/create?section=12-ICT+A')->assertOk()->assertSee('Juan Dela Cruz')->assertSee('Load class list');
+        $this->actingAs($c)->get('/bookings/create?section=12-ICT+A')->assertOk()->assertSee('Juan Dela Cruz')->assertSee('id="section-pick"', false);
     }
 
     public function test_bookings_in_different_labs_do_not_conflict(): void

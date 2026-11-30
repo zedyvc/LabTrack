@@ -20,15 +20,16 @@
 @endphp
 
 @section('content')
-    <a href="{{ $booking->exists ? route('bookings.show', $booking) : route('bookings.index') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back</a>
-    <h1 class="lt-page-title mt-2">{{ $booking->exists ? 'Edit Booking' : 'New Booking' }}</h1>
-    <p class="lt-page-sub">Record the group using the laboratory. The number of students is counted automatically from the names entered.</p>
+    <x-page-header :title="$booking->exists ? 'Edit booking' : 'New booking'"
+                   subtitle="Who is using the laboratory, and when. Students are counted automatically."
+                   :back="$booking->exists ? route('bookings.show', $booking) : route('bookings.index')"
+                   :back-label="$booking->exists ? 'Booking' : 'Lab booking'" />
 
     @error('start_time')
         <div class="alert alert-danger py-2"><i class="bi bi-calendar-x me-1"></i><strong>Booking conflict:</strong> {{ $message }} Choose another time.</div>
     @enderror
 
-    <form method="POST" action="{{ $booking->exists ? route('bookings.update', $booking) : route('bookings.store') }}" novalidate>
+    <form method="POST" action="{{ $booking->exists ? route('bookings.update', $booking) : route('bookings.store') }}" class="lt-form" novalidate>
         @csrf
         @if ($booking->exists) @method('PUT') @endif
 
@@ -47,13 +48,29 @@
                                 </select>
                                 @error('lab_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
+                            @php
+                                // Section: pick a saved class list (fills teacher, subject and seats), or type another section.
+                                $sectionValue = (string) old('section', $booking->section);
+                                $isListed = $sectionValue !== '' && array_key_exists($sectionValue, $rosters);
+                                $pick = $isListed ? $sectionValue : ($sectionValue !== '' ? '__other' : '');
+                                $hasLists = count($rosters) > 0;
+                            @endphp
                             <div class="col-sm-6">
-                                <label class="form-label" for="f-section">Section <span class="text-danger">*</span></label>
-                                <input id="f-section" name="section" list="sectionList" autocomplete="off" class="form-control @error('section') is-invalid @enderror" value="{{ old('section', $booking->section) }}" placeholder="e.g., 12-ICT A" maxlength="50" required>
-                                <datalist id="sectionList">
-                                    @foreach (array_keys($rosters) as $name)<option value="{{ $name }}">@endforeach
-                                </datalist>
-                                @error('section')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                <label class="form-label" for="{{ $hasLists ? 'section-pick' : 'f-section' }}">Section <span class="text-danger">*</span></label>
+                                @if ($hasLists)
+                                    <select id="section-pick" class="form-select @error('section') is-invalid @enderror">
+                                        <option value="" @selected($pick === '')>Choose a class…</option>
+                                        <optgroup label="Class lists">
+                                            @foreach (array_keys($rosters) as $name)
+                                                <option value="{{ $name }}" @selected($pick === $name)>{{ $name }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                        <option value="__other" @selected($pick === '__other')>Other section (type it)…</option>
+                                    </select>
+                                @endif
+                                <input id="f-section" name="section" autocomplete="off" class="form-control {{ $hasLists ? 'mt-2' : '' }} @error('section') is-invalid @enderror {{ $hasLists && $pick !== '__other' ? 'd-none' : '' }}"
+                                       value="{{ $sectionValue }}" placeholder="e.g., 12-ICT A" maxlength="50" required aria-label="Section name">
+                                @error('section')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                             </div>
                             <div class="col-sm-6">
                                 <label class="form-label" for="f-teacher">Teacher in charge <span class="text-danger">*</span></label>
@@ -136,13 +153,12 @@
                             <div class="card-sub">Counted automatically · capacity <span id="capacity-label">{{ $capacity ?: 'not limited' }}</span></div>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-sm btn-soft-accent" id="load-roster" disabled title="Fill the names from the saved class list of this section"><i class="bi bi-people me-1"></i>Load class list</button>
                             <button type="button" class="btn btn-sm btn-soft-secondary" id="auto-assign" title="Assign free Working PCs to students in order"><i class="bi bi-magic me-1"></i>Auto-assign PCs</button>
                             <button type="button" class="btn btn-sm btn-soft-primary" id="add-student"><i class="bi bi-plus-lg me-1"></i>Add student</button>
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="cell-sub mb-2" id="roster-hint">Type a section with a saved class list to load its students.</div>
+                        <div class="cell-sub mb-2" id="roster-hint">{{ count($rosters) ? 'Choose a class under Section to fill in its students and their usual PCs.' : 'Tip: save a class list (with its seat plan) to fill bookings automatically.' }}</div>
                         <div id="capacity-warning" class="alert alert-warning py-2 small d-none">The number of students exceeds the laboratory capacity (<span data-cap-num>{{ $capacity }}</span>).</div>
                         @error('students')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
                         @foreach ($errors->getMessages() as $key => $msgs)
