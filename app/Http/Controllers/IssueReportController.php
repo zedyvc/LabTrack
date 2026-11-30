@@ -104,6 +104,49 @@ class IssueReportController extends Controller
         return redirect()->route('issues.index')->with('success', $message);
     }
 
+    /** Staff correct a report: equipment, description, reporter, priority, date, status, or the photo. */
+    public function update(Request $request, IssueReport $issue)
+    {
+        $data = $request->validateWithBag('issue', [
+            'equipment_id' => ['required', Rule::exists('equipment', 'id')->where(fn ($q) => $q->where('status', '!=', 'Archived'))],
+            // The original reporter stays valid even if their account was deactivated since.
+            'reporter_id' => ['required', Rule::exists('users', 'id')->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $issue->reporter_id))],
+            'report_date' => ['required', 'date', 'before_or_equal:today'],
+            'description' => ['required', 'string', 'max:2000'],
+            'priority' => ['required', Rule::in(IssueReport::PRIORITIES)],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.config('labtrack.photo_max_kb')],
+            'status' => ['required', Rule::in(IssueReport::STATUSES)],
+        ], [
+            'equipment_id.exists' => 'Select an existing equipment record that is not archived.',
+            'reporter_id.required' => 'Select the reporter from the list of active accounts.',
+            'reporter_id.exists' => 'Select the reporter from the list of active accounts.',
+        ], ['equipment_id' => 'equipment', 'reporter_id' => 'reporter']);
+
+        if ($data['status'] === 'Resolved' && $issue->status !== 'Resolved' && $issue->hasOpenTasks()) {
+            return back()->with('error', "Issue #{$issue->id} still has a maintenance task that is not completed. Complete the task first; that resolves the issue automatically.");
+        }
+
+        if ($request->hasFile('photo')) {
+            if ($issue->photo_path) {
+                Storage::disk('local')->delete($issue->photo_path);
+            }
+            $data['photo_path'] = $request->file('photo')->store('issue-photos', 'local');
+        }
+        unset($data['photo']);
+
+        $oldStatus = $issue->status;
+        $issue->update($data);
+
+        if ($oldStatus !== $issue->status) {
+            Notify::user($issue->reporter, "Issue #{$issue->id} is now ".IssueReport::LABELS[$issue->status],
+                "{$issue->equipment->property_no}: ".Str::limit($issue->description, 80),
+                route('issues.show', $issue), $issue->status === 'Resolved' ? 'bi-check2-circle' : 'bi-hourglass-split',
+                $issue->status === 'Resolved' ? 'success' : 'warning');
+        }
+
+        return back()->with('success', "Issue report #{$issue->id} was updated.");
+    }
+
     public function updateStatus(Request $request, IssueReport $issue)
     {
         $data = $request->validate(['status' => ['required', Rule::in(IssueReport::STATUSES)]]);

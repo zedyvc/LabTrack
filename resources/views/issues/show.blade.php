@@ -56,7 +56,7 @@
                             @endif
                             <div class="cell-sub">{{ $issue->equipment->location }} · Unit status: {{ $issue->equipment->status }}</div>
                         </dd>
-                        <dt>Reporter</dt><dd>{{ $issue->reporter->name }} <span class="cell-sub">({{ $issue->reporter->role_label }})</span></dd>
+                        <dt>Reporter</dt><dd>{{ $issue->reporter->name }} <span class="cell-sub">· {{ $issue->reporter->isReporter() ? ucfirst($issue->reporter->reporter_type ?? 'reporter') : $issue->reporter->role_label }}</span></dd>
                         @if ($issue->submitter && $issue->submitted_by !== $issue->reporter_id)
                             <dt>Encoded by</dt><dd>{{ $issue->submitter->name }}</dd>
                         @endif

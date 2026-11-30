@@ -57,7 +57,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-sm-6 d-flex align-items-end">
+                        <div class="col-sm-6 d-flex align-items-end" data-show-when-method="POST">
                             <div class="form-check mb-2">
                                 <input type="hidden" name="unit_unusable" value="0">
                                 <input class="form-check-input" type="checkbox" name="unit_unusable" value="1" id="unitUnusable" @checked($isOld && old('unit_unusable'))>
@@ -87,7 +87,7 @@
                     <div class="mb-1">
                         <label class="form-label">Photo Evidence <span class="text-muted fw-normal">(Optional)</span></label>
                         <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control @error('photo', 'issue') is-invalid @enderror">
-                        <div class="cell-sub mt-1">JPG, PNG, or WEBP up to {{ round(config('labtrack.photo_max_kb') / 1024) }} MB.@if ($isOld) Please choose the photo again.@endif</div>
+                        <div class="cell-sub mt-1">JPG, PNG, or WEBP up to {{ round(config('labtrack.photo_max_kb') / 1024) }} MB.@if ($isOld) Please choose the photo again.@endif<span data-show-when-method="PUT" class="d-none"> Leave empty to keep the current photo.</span></div>
                         <x-field-error name="photo" bag="issue" />
                     </div>
                 </div>

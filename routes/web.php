@@ -72,6 +72,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/{issue}', [IssueReportController::class, 'show'])->middleware('permission:issues,view')->name('show');
         Route::get('/{issue}/photo', [IssueReportController::class, 'photo'])->middleware('permission:issues,view')->name('photo');
         Route::post('/{issue}/comments', [IssueReportController::class, 'comment'])->middleware(['permission:issues,view', 'throttle:20,1'])->name('comments.store');
+        Route::put('/{issue}', [IssueReportController::class, 'update'])->middleware('permission:issues,edit')->name('update');
         Route::patch('/{issue}/status', [IssueReportController::class, 'updateStatus'])->middleware('permission:issues,edit')->name('status');
         Route::delete('/{issue}', [IssueReportController::class, 'destroy'])->middleware('permission:issues,delete')->name('destroy');
     });
