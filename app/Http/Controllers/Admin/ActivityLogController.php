@@ -18,7 +18,7 @@ class ActivityLogController extends Controller
 
         $logs = ActivityLog::with('user')->filter($filters)
             ->latest('created_at')->latest('id')
-            ->paginate(30)->withQueryString();
+            ->paginate(\App\Support\PerPage::from($request))->withQueryString();
 
         return view('admin.activity', [
             'logs' => $logs,

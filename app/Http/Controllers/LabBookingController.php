@@ -45,7 +45,7 @@ class LabBookingController extends Controller
             ->filter($filters, $canManage)
             ->when(! $dateObj, fn ($q) => $q->orderByDesc('booking_date'))
             ->orderBy('start_time')
-            ->paginate(20)->withQueryString();
+            ->paginate(\App\Support\PerPage::from($request))->withQueryString();
 
         $stats = [
             'today' => LabBooking::onDate(today())->inLab($labId)->whereIn('status', LabBooking::ACTIVE_STATUSES)->count(),

@@ -19,10 +19,10 @@ class PreventiveScheduleController extends Controller
         $view = ($filters['view'] ?? '') === 'log' ? 'log' : 'schedules';
 
         $schedules = $view === 'schedules'
-            ? PreventiveSchedule::with('equipment')->filter($filters)->orderBy('next_due')->paginate(20)->withQueryString()
+            ? PreventiveSchedule::with('equipment')->filter($filters)->orderBy('next_due')->paginate(\App\Support\PerPage::from($request))->withQueryString()
             : null;
         $logs = $view === 'log'
-            ? PreventiveLog::with(['equipment', 'doneBy'])->filter($filters)->latest('done_on')->latest('id')->paginate(20)->withQueryString()
+            ? PreventiveLog::with(['equipment', 'doneBy'])->filter($filters)->latest('done_on')->latest('id')->paginate(\App\Support\PerPage::from($request))->withQueryString()
             : null;
 
         return view('preventive.index', [

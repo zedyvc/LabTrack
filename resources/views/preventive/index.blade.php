@@ -45,6 +45,8 @@
             </div>
 
             <form method="GET" class="toolbar">
+
+                <x-keep-per-page />
                 <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm search" placeholder="Search equipment or task…" aria-label="Search schedules">
                 <div class="ms-auto d-flex gap-2 align-items-center">
                     <span class="small text-muted">Show:</span>
@@ -53,13 +55,13 @@
                         <option value="due" @selected($filter === 'due')>Due today / overdue</option>
                         <option value="soon" @selected($filter === 'soon')>Due within {{ PreventiveSchedule::DUE_SOON_DAYS }} days</option>
                     </select>
-                    <button class="btn btn-sm btn-light" aria-label="Search"><i class="bi bi-search"></i></button>
+                    <button type="submit" class="visually-hidden" tabindex="-1">Search</button>
                 </div>
             </form>
 
             <div class="table-responsive">
                 <table class="table table-hover">
-                    <thead><tr><th>Equipment</th><th>Task</th><th>Last done</th><th>Next due</th><th>Reminder</th><th class="text-end">Actions</th></tr></thead>
+                    <thead><tr><th>Equipment</th><th>Task</th><th>Last done</th><th>Next due</th><th>Reminder</th><th class="text-center">Actions</th></tr></thead>
                     <tbody>
                     @forelse ($schedules as $p)
                         @include('preventive._state', ['p' => $p])
@@ -69,9 +71,7 @@
                     </tbody>
                 </table>
             </div>
-            @if ($schedules->hasPages())
-                <div class="card-body border-top py-2">{{ $schedules->links() }}</div>
-            @endif
+            <x-table-foot :rows="$schedules" />
         </div>
     @else
         <div class="card">
@@ -83,18 +83,19 @@
                 <x-export-menu type="preventive-log" label="the completion log" module="preventive" :from="$from" :to="$to" />
             </div>
             <form method="GET" class="toolbar">
+                <x-keep-per-page />
                 <input type="hidden" name="view" value="log">
                 <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm search" placeholder="Search equipment, task, notes…" aria-label="Search log">
                 <div class="ms-auto d-flex flex-wrap gap-2 align-items-center">
                     <div class="input-group input-group-sm" style="width:auto">
                         <span class="input-group-text">From</span>
-                        <input type="date" name="from" value="{{ $from }}" class="form-control form-control-sm" aria-label="From">
+                        <input type="date" name="from" value="{{ $from }}" class="form-control form-control-sm" aria-label="From" onchange="this.form.submit()">
                     </div>
                     <div class="input-group input-group-sm" style="width:auto">
                         <span class="input-group-text">To</span>
-                        <input type="date" name="to" value="{{ $to }}" class="form-control form-control-sm" aria-label="To">
+                        <input type="date" name="to" value="{{ $to }}" class="form-control form-control-sm" aria-label="To" onchange="this.form.submit()">
                     </div>
-                    <button class="btn btn-sm btn-light" aria-label="Apply"><i class="bi bi-search"></i></button>
+                    <button type="submit" class="visually-hidden" tabindex="-1">Search</button>
                 </div>
             </form>
             <div class="table-responsive">
@@ -121,9 +122,7 @@
                     </tbody>
                 </table>
             </div>
-            @if ($logs->hasPages())
-                <div class="card-body border-top py-2">{{ $logs->links() }}</div>
-            @endif
+            <x-table-foot :rows="$logs" />
         </div>
     @endif
 @endsection

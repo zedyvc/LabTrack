@@ -32,7 +32,7 @@ class MaintenanceTaskController extends Controller
             ->orderByRaw("case status when 'In Progress' then 0 when 'Scheduled' then 1 when 'Pending' then 2 else 3 end")
             ->orderByRaw("case priority when 'Urgent' then 0 when 'High' then 1 when 'Normal' then 2 else 3 end")
             ->orderBy('scheduled_date')
-            ->paginate(15)->withQueryString();
+            ->paginate(\App\Support\PerPage::from($request))->withQueryString();
 
         return view('maintenance.index', [
             'tasks' => $tasks,

@@ -22,7 +22,7 @@ class EquipmentController extends Controller
             ->withCount('components')
             ->filter($filters)
             ->orderBy('property_no')
-            ->paginate(15)
+            ->paginate(\App\Support\PerPage::from($request))
             ->withQueryString();
 
         return view('equipment.index', [

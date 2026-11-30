@@ -24,7 +24,7 @@ class IssueReportController extends Controller
             ->withCount('comments')
             ->filter($filters, $user)
             ->latest('report_date')->latest('id')
-            ->paginate(15)->withQueryString();
+            ->paginate(\App\Support\PerPage::from($request))->withQueryString();
 
         return view('issues.index', array_merge([
             'issues' => $issues,
