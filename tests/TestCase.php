@@ -17,6 +17,17 @@ abstract class TestCase extends BaseTestCase
         Permissions::seedDefaults();
     }
 
+    /**
+     * Safety net: never let RefreshDatabase wipe a real database file.
+     */
+    protected function beforeRefreshingDatabase()
+    {
+        if (! $this->app->environment('testing') || config('database.connections.sqlite.database') !== ':memory:'
+            || config('database.default') !== 'sqlite') {
+            throw new \RuntimeException('Tests must run on the in-memory test database. Run "php artisan config:clear" and try again.');
+        }
+    }
+
     protected function admin(): User
     {
         return User::factory()->admin()->create();
