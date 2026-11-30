@@ -1,0 +1,7 @@
+@extends('errors.layout')
+@section('code', '500')
+@section('title', 'Something went wrong')
+@section('tone', 'danger')
+@section('icon', 'bi-bug')
+@section('heading', 'Something went wrong on our side')
+@section('message', 'Your last action may not have been saved. Go back and try once more. If it fails again, tell the administrator what you were doing.')

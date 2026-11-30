@@ -1,0 +1,7 @@
+@extends('errors.layout')
+@section('code', '404')
+@section('title', 'Page not found')
+@section('tone', 'info')
+@section('icon', 'bi-signpost-split')
+@section('heading', 'We could not find that page')
+@section('message', 'The link may be old, or the record was moved to the recycle bin. Use the menu to find what you need.')
