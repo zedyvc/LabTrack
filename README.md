@@ -114,6 +114,24 @@ To let other computers in the lab open it, run `php artisan serve --host=0.0.0.0
 
 **Fresh start (B).** Sign in as `admin` with the password `ChangeMe123!`. You'll be asked to set a new password.
 
+### Running it every day
+You only install once. After that, do this each time you want to use LabTrack:
+
+1. Turn on the computer that has LabTrack. This is the "server" PC.
+2. Open the LabTrack folder in **VS Code** (**File → Open Folder…**), then open the terminal with **Terminal → New Terminal** or **Ctrl + `**.
+3. Run:
+   ```bash
+   php artisan serve --host=0.0.0.0 --port=8000
+   ```
+4. **Keep VS Code and that terminal open.** Closing them turns LabTrack off.
+5. Open the browser:
+   - On the server PC: **http://127.0.0.1:8000**
+   - On other lab computers: **http://&lt;server-PC's-IP-address&gt;:8000**. To find the IP address, type `ipconfig` in a terminal on the server PC and look for "IPv4 Address".
+
+To stop LabTrack, click inside the VS Code terminal and press **Ctrl + C**.
+
+> **Tip:** Your data stays saved when you stop LabTrack. If the other computers can't connect, check that they're on the same network, and allow PHP through Windows Firewall when Windows asks.
+
 ### First things to do on a fresh start
 1. **Administration → Access Control:** create accounts for the custodian, teachers and students.
 2. **Equipment → Inventory → Import:** upload your equipment list using the template on that page.
