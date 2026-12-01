@@ -61,6 +61,18 @@ class User extends Authenticatable
         return $this->isReporter() && $this->reporter_type === 'teacher';
     }
 
+    /** Class lists: staff who record bookings manage them all; teachers see them all and manage their own. */
+    public function canViewClassLists(): bool
+    {
+        return $this->canDo('bookings', 'create') || $this->isTeacher();
+    }
+
+    /** Teachers may make class lists too (and then edit only their own: see Section::canBeEditedBy). */
+    public function canCreateClassLists(): bool
+    {
+        return $this->canViewClassLists();
+    }
+
     /** Admin/custodian: staff who manage the laboratory. */
     public function isStaff(): bool
     {

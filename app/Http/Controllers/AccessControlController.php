@@ -27,7 +27,7 @@ class AccessControlController extends Controller
                 ->orWhere('email', 'like', "%{$search}%")))
             ->orderByRaw("case role when 'admin' then 0 when 'custodian' then 1 else 2 end")
             ->orderBy('name')
-            ->paginate(20)->withQueryString();
+            ->paginate(\App\Support\PerPage::from($request))->withQueryString();
 
         Permissions::seedDefaults();
         $matrix = RolePermission::all()->groupBy('role')->map->keyBy('module');

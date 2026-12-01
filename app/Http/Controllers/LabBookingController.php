@@ -45,7 +45,7 @@ class LabBookingController extends Controller
             ->filter($filters, $canManage)
             ->when(! $dateObj, fn ($q) => $q->orderByDesc('booking_date'))
             ->orderBy('start_time')
-            ->paginate(20)->withQueryString();
+            ->paginate(\App\Support\PerPage::from($request))->withQueryString();
 
         $stats = [
             'today' => LabBooking::onDate(today())->inLab($labId)->whereIn('status', LabBooking::ACTIVE_STATUSES)->count(),
@@ -90,6 +90,7 @@ class LabBookingController extends Controller
         $booking = new LabBooking([
             'section' => $section?->name,
             'teacher_in_charge' => $section?->teacher,
+            'purpose' => $section?->subject,
             'lab_id' => Lab::resolve($request->query('lab'))?->id,
             'booking_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date'))
                 ? $request->query('date') : today()->toDateString(),
@@ -299,10 +300,10 @@ class LabBookingController extends Controller
         Notify::staff(
             "Booking request from {$user->name}",
             "{$booking->section} · {$booking->booking_date->format('M j')} · {$booking->scheduleLabel()}",
-            route('bookings.index', ['date' => $booking->booking_date->toDateString()]), 'bi-calendar-plus', 'accent'
+            route('bookings.index', ['tab' => 'requests']), 'bi-calendar-plus', 'accent'
         );
 
-        return redirect()->route('bookings.index')->with('success', 'Your request was sent. The laboratory custodian will approve or decline it, and you will be notified.');
+        return redirect()->route('bookings.index', ['tab' => 'mine'])->with('success', 'Your request was sent. The laboratory custodian will approve or decline it, and you will be notified.');
     }
 
     public function approve(Request $request, LabBooking $booking)
@@ -333,7 +334,7 @@ class LabBookingController extends Controller
         $booking->update(['status' => 'Declined', 'decided_by' => $request->user()->id, 'decision_note' => $data['decision_note']]);
         Notify::user($booking->requester, 'Booking request declined',
             "{$booking->section} · {$booking->booking_date->format('M j')}: {$data['decision_note']}",
-            route('bookings.index', ['date' => $booking->booking_date->toDateString()]), 'bi-calendar-x', 'danger');
+            route('bookings.index', ['tab' => 'mine']), 'bi-calendar-x', 'danger');
 
         return back()->with('success', 'Request declined. The teacher was notified.');
     }

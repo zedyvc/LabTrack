@@ -2,9 +2,8 @@
 @section('title', 'Import Equipment')
 
 @section('content')
-    <a href="{{ route('equipment.index') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to equipment</a>
-    <h1 class="lt-page-title mt-2">Import Equipment</h1>
-    <p class="lt-page-sub">Upload the custodian's existing inventory (CSV or .xlsx). Rows are checked one by one before anything is saved.</p>
+    <x-page-header title="Import equipment" subtitle="Upload a CSV or .xlsx file. Every row is checked before anything is saved."
+                   :back="route('equipment.index')" back-label="Equipment" />
 
     <div class="row g-3">
         <div class="col-lg-4">

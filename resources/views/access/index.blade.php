@@ -8,8 +8,7 @@
 @endphp
 
 @section('content')
-    <h1 class="lt-page-title">Access Control</h1>
-    <p class="lt-page-sub">Manage user accounts and review what each system role is allowed to access.</p>
+    <x-page-header title="Access control" subtitle="User accounts and what each role is allowed to do." />
 
     <div class="card mb-4">
         <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
@@ -24,22 +23,21 @@
             </button>
         </div>
         <form method="GET" class="toolbar">
-            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm search" placeholder="Search records...">
-            <div class="ms-auto d-flex gap-2 align-items-center">
-                <span class="small text-muted">Filter by:</span>
-                <select name="role" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
-                    <option value="">All</option>
-                    @foreach (Permissions::ROLES as $k => $label)
-                        <option value="{{ $k }}" @selected($role === $k)>{{ $label }}</option>
-                    @endforeach
-                    <option value="inactive" @selected($role === 'inactive')>Inactive accounts</option>
-                </select>
-                <button class="btn btn-sm btn-light"><i class="bi bi-search"></i></button>
-            </div>
+            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm search" placeholder="Search name, username, or email" aria-label="Search accounts">
+            <button type="submit" class="visually-hidden" tabindex="-1">Search</button>
+            <x-keep-per-page />
+            <select name="role" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Role">
+                <option value="">All roles</option>
+                @foreach (Permissions::ROLES as $k => $label)
+                    <option value="{{ $k }}" @selected($role === $k)>{{ $label }}</option>
+                @endforeach
+                <option value="inactive" @selected($role === 'inactive')>Inactive accounts</option>
+            </select>
+            @if ($search !== '' || $role)<a href="{{ route('access.index', ['per_page' => $users->perPage()]) }}" class="small">Clear</a>@endif
         </form>
         <div class="table-responsive">
             <table class="table table-hover">
-                <thead><tr><th>Account</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <thead><tr><th>Account</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th class="text-center">Actions</th></tr></thead>
                 <tbody>
                 @foreach ($users as $u)
                     <tr>
@@ -51,40 +49,23 @@
                         <td>{{ $u->email ?: '—' }}</td>
                         <td><x-pill :variant="['admin' => 'primary', 'custodian' => 'info', 'reporter' => 'secondary'][$u->role]">{{ $u->role_label }}</x-pill></td>
                         <td><x-pill :variant="$u->is_active ? 'success' : 'secondary'">{{ $u->is_active ? 'Active' : 'Inactive' }}</x-pill></td>
-                        <td class="text-end">
-                            <div class="actions">
-                                <button class="btn btn-act btn-soft-primary" data-bs-toggle="modal" data-bs-target="#userModal"
-                                        data-action="{{ route('access.users.update', $u) }}" data-method="PUT" data-title="Edit User Account" data-submit="Save Changes"
-                                        data-fill="{{ json_encode(['name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'role' => $u->role, 'reporter_type' => $u->reporter_type ?? 'student', 'is_active' => $u->is_active ? '1' : '0']) }}">
-                                    <i class="bi bi-pencil-square"></i> Edit
-                                </button>
-                                @if ($u->is($me))
-                                    <span class="you-chip" data-tip="You cannot deactivate your own account"><i class="bi bi-person-lock"></i> You</span>
-                                @elseif ($u->is_active)
-                                    <form method="POST" action="{{ route('access.users.toggle', $u) }}"
-                                          data-confirm="{{ $u->name }} will no longer be able to sign in or be chosen as a reporter. Their records stay in the system."
-                                          data-confirm-title="Deactivate account?" data-confirm-ok="Deactivate" data-confirm-variant="danger" data-confirm-icon="bi-person-slash">
-                                        @csrf @method('PATCH')
-                                        <button class="btn btn-act btn-soft-danger"><i class="bi bi-person-slash"></i> Deactivate</button>
-                                    </form>
-                                @else
-                                    <form method="POST" action="{{ route('access.users.toggle', $u) }}"
-                                          data-confirm="{{ $u->name }} will be able to sign in again."
-                                          data-confirm-title="Activate account?" data-confirm-ok="Activate" data-confirm-variant="success" data-confirm-icon="bi-person-check">
-                                        @csrf @method('PATCH')
-                                        <button class="btn btn-act btn-soft-success"><i class="bi bi-person-check"></i> Activate</button>
-                                    </form>
-                                @endif
-                            </div>
+                        <td class="text-center text-nowrap cell-actions">
+                            <x-row-actions :label="$u->name" :actions="[
+                                ['icon' => 'bi-pencil', 'label' => 'Edit', 'variant' => 'primary', 'modal' => '#userModal',
+                                 'attrs' => ['data-action' => route('access.users.update', $u), 'data-method' => 'PUT', 'data-title' => 'Edit User Account', 'data-submit' => 'Save Changes',
+                                             'data-fill' => json_encode(['name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'role' => $u->role, 'reporter_type' => $u->reporter_type ?? 'student', 'is_active' => $u->is_active ? '1' : '0'])]],
+                                ['icon' => 'bi-person-check', 'label' => 'Activate', 'variant' => 'success', 'show' => ! $u->is_active, 'enabled' => ! $u->is($me), 'reason' => 'you cannot deactivate your own account',
+                                 'form' => route('access.users.toggle', $u), 'method' => 'PATCH', 'confirm' => ['data-confirm' => $u->name.' will be able to sign in again.', 'data-confirm-title' => 'Activate account?', 'data-confirm-ok' => 'Activate', 'data-confirm-variant' => 'success', 'data-confirm-icon' => 'bi-person-check']],
+                                ['icon' => 'bi-person-slash', 'label' => 'Deactivate', 'variant' => 'danger', 'show' => $u->is_active, 'enabled' => ! $u->is($me), 'reason' => 'you cannot deactivate your own account',
+                                 'form' => route('access.users.toggle', $u), 'method' => 'PATCH', 'confirm' => ['data-confirm' => $u->name.' will no longer be able to sign in or be chosen as a reporter. Their records stay in the system.', 'data-confirm-title' => 'Deactivate account?', 'data-confirm-ok' => 'Deactivate', 'data-confirm-variant' => 'danger', 'data-confirm-icon' => 'bi-person-slash']],
+                            ]" />
                         </td>
                     </tr>
                 @endforeach
                 </tbody>
             </table>
         </div>
-        @if ($users->hasPages())
-            <div class="card-body border-top py-2">{{ $users->links() }}</div>
-        @endif
+        <x-table-foot :rows="$users" />
     </div>
 
     <div class="card">
@@ -145,7 +126,7 @@
             </div>
             <div class="card-body border-top d-flex justify-content-between align-items-center">
                 <div class="cell-sub">Reporters always see only their own issue reports. Booking "Create" lets a role record walk-in bookings; "Edit" covers Time In/Out.</div>
-                <button class="btn btn-primary btn-sm">Save permissions</button>
+                <button class="btn btn-outline-primary btn-sm">Save permissions</button>
             </div>
         </form>
     </div>

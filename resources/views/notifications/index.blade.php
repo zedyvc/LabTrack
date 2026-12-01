@@ -27,8 +27,6 @@
         @empty
             <div class="empty-state"><i class="bi bi-bell-slash"></i>No notifications yet.</div>
         @endforelse
-        @if ($notifications->hasPages())
-            <div class="card-body border-top py-2">{{ $notifications->links() }}</div>
-        @endif
+        <x-table-foot :rows="$notifications" />
     </div>
 @endsection

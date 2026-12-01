@@ -177,11 +177,21 @@ class DemoSeeder extends Seeder
         $this->addStudents($tomorrow, 12, $working, 0, assignUnits: false);
 
         // ---------- Class lists ----------
-        foreach (['12-ICT A' => 'Ms. Cruz', '11-STEM B' => 'Mr. Reyes', '12-HUMSS C' => 'Ms. Lim', '11-ICT B' => 'Mr. Tan'] as $name => $t) {
-            $section = Section::create(['name' => $name, 'teacher' => $t]);
+        // Each class has a subject (fills a booking's purpose) and a seat plan (each student's usual PC).
+        $classes = [
+            '12-ICT A' => ['Ms. Cruz', 'Computer Programming 2'],
+            '11-STEM B' => ['Mr. Reyes', 'Empowerment Technologies'],
+            '12-HUMSS C' => ['Ms. Lim', 'Media and Information Literacy'],
+            '11-ICT B' => ['Mr. Tan', 'Computer Systems Servicing'],
+        ];
+        foreach ($classes as $name => [$t, $subject]) {
+            $section = Section::create(['name' => $name, 'teacher' => $t, 'subject' => $subject]);
             $offset = crc32($name) % count(self::STUDENTS);
             foreach (range(0, 19) as $k) {
-                $section->students()->create(['name' => self::STUDENTS[($k + $offset) % count(self::STUDENTS)]]);
+                $section->students()->create([
+                    'name' => self::STUDENTS[($k + $offset) % count(self::STUDENTS)],
+                    'equipment_id' => $working[$k]->id ?? null,
+                ]);
             }
         }
 

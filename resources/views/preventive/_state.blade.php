@@ -27,26 +27,16 @@
         </x-pill>
     </td>
     @unless ($compact)
-        <td class="text-end text-nowrap">
-            @if ($u->canDo('preventive', 'edit'))
-                <button class="btn btn-act btn-soft-success" data-bs-toggle="modal" data-bs-target="#doneModal"
-                        data-action="{{ route('preventive.done', $p) }}" data-method="PATCH" data-title="{{ $p->task_type }} · {{ $p->equipment->property_no }}"
-                        data-fill="{{ json_encode(['done_on' => today()->toDateString()]) }}">
-                    <i class="bi bi-check2-circle"></i> Done
-                </button>
-                <button class="btn btn-icon btn-soft-primary" title="Edit" data-bs-toggle="modal" data-bs-target="#scheduleModal"
-                        data-action="{{ route('preventive.update', $p) }}" data-method="PUT" data-title="Edit Preventive Schedule" data-submit="Save Changes"
-                        data-fill="{{ json_encode(['equipment_id' => $p->equipment_id, 'task_type' => $p->task_type, 'frequency_days' => $p->frequency_days, 'last_done' => $p->last_done?->toDateString(), 'next_due' => $p->next_due->toDateString(), 'apply_type' => '']) }}">
-                    <i class="bi bi-pencil"></i>
-                </button>
-            @endif
-            @if ($u->canDo('preventive', 'delete'))
-                <form method="POST" action="{{ route('preventive.destroy', $p) }}" class="d-inline" data-confirm="The {{ strtolower($p->task_type) }} schedule for {{ $p->equipment->property_no }} will be moved to the recycle bin and no more reminders will appear for it. Its completion log is kept."
-                      data-confirm-title="Delete schedule?" data-confirm-ok="Delete" data-confirm-variant="danger">
-                    @csrf @method('DELETE')
-                    <button class="btn btn-icon btn-soft-danger" title="Delete"><i class="bi bi-trash"></i></button>
-                </form>
-            @endif
+        <td class="text-center text-nowrap cell-actions">
+            <x-row-actions :label="$p->equipment->property_no.' '.$p->task_type" :actions="[
+                ['icon' => 'bi-check2-circle', 'label' => 'Mark done', 'variant' => 'success', 'show' => $u->canDo('preventive', 'edit'), 'modal' => '#doneModal',
+                 'attrs' => ['data-action' => route('preventive.done', $p), 'data-method' => 'PATCH', 'data-title' => $p->task_type.' · '.$p->equipment->property_no, 'data-fill' => json_encode(['done_on' => today()->toDateString()])]],
+                ['icon' => 'bi-pencil', 'label' => 'Edit', 'variant' => 'primary', 'show' => $u->canDo('preventive', 'edit'), 'modal' => '#scheduleModal',
+                 'attrs' => ['data-action' => route('preventive.update', $p), 'data-method' => 'PUT', 'data-title' => 'Edit Preventive Schedule', 'data-submit' => 'Save Changes',
+                             'data-fill' => json_encode(['equipment_id' => $p->equipment_id, 'task_type' => $p->task_type, 'frequency_days' => $p->frequency_days, 'last_done' => $p->last_done?->toDateString(), 'next_due' => $p->next_due->toDateString(), 'apply_type' => ''])]],
+                ['icon' => 'bi-trash', 'label' => 'Delete', 'variant' => 'danger', 'show' => $u->canDo('preventive', 'delete'),
+                 'form' => route('preventive.destroy', $p), 'method' => 'DELETE', 'confirm' => ['data-confirm' => 'The '.strtolower($p->task_type).' schedule for '.$p->equipment->property_no.' will be moved to the recycle bin and no more reminders will appear for it. Its completion log is kept.', 'data-confirm-title' => 'Delete schedule?', 'data-confirm-ok' => 'Delete', 'data-confirm-variant' => 'danger']],
+            ]" />
         </td>
     @endunless
 </tr>

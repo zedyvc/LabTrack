@@ -4,27 +4,21 @@
 @php use App\Models\LabBooking; @endphp
 
 @section('content')
-    <a href="{{ route('bookings.index', ['date' => $booking->booking_date->toDateString()]) }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to bookings</a>
-
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mt-2 mb-3">
-        <div>
-            <h1 class="lt-page-title">{{ $booking->section }} · {{ $booking->booking_date->format('M j, Y') }}</h1>
-            <div class="text-muted d-flex flex-wrap align-items-center gap-2">
-                <span>{{ $booking->scheduleLabel() }} · {{ $booking->teacher_in_charge }}</span>
-                @if ($booking->isOverstaying())
-                    <x-pill variant="overstay">OVERSTAY +{{ $booking->currentOverstayMinutes() }} min</x-pill>
-                @else
-                    <x-pill :variant="LabBooking::statusBadge($booking->status)">{{ $booking->status }}</x-pill>
-                @endif
-                @if ($booking->series_id)<x-pill variant="brand" class="pill-plain"><i class="bi bi-arrow-repeat"></i> Weekly ({{ $seriesCount }} sessions)</x-pill>@endif
-            </div>
-        </div>
+    <x-page-header :title="$booking->section.' · '.$booking->booking_date->format('M j, Y')"
+                   :back="route('bookings.index', ['date' => $booking->booking_date->toDateString()])" back-label="Lab booking">
+        <x-slot:meta>
+            @if ($booking->isOverstaying())
+                <x-pill variant="overstay">OVERSTAY +{{ $booking->currentOverstayMinutes() }} min</x-pill>
+            @else
+                <x-pill :variant="LabBooking::statusBadge($booking->status)">{{ $booking->status }}</x-pill>
+            @endif
+            @if ($booking->series_id)<x-pill variant="brand" class="pill-plain"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Weekly ({{ $seriesCount }} sessions)</x-pill>@endif
+            <span>{{ $booking->scheduleLabel() }} · {{ $booking->teacher_in_charge }}</span>
+        </x-slot:meta>
         @if ($canManage)
-            <div class="d-flex gap-2 align-items-center">
-                @include('bookings._actions', ['b' => $booking])
-            </div>
+            @include('bookings._actions', ['b' => $booking])
         @endif
-    </div>
+    </x-page-header>
 
     @if ($booking->status === 'Booked' && ! $booking->booking_date->isToday() && $canManage)
         <div class="alert alert-info py-2 small"><i class="bi bi-info-circle me-1"></i>Time In becomes available on the booking date.</div>
@@ -33,9 +27,10 @@
         <div class="alert alert-warning py-2 small"><i class="bi bi-person-plus me-1"></i>This booking came from a teacher's request. <a href="{{ route('bookings.edit', $booking) }}">Add the student names</a> (or load the class list) so the system can show who used each PC.</div>
     @endif
 
-    <div class="row g-3">
+    {{-- Two cards side by side, same height, so their tops and bottoms line up. --}}
+    <div class="row g-3 align-items-stretch">
         <div class="col-lg-5">
-            <div class="card">
+            <div class="card h-100">
                 <div class="card-header"><h2 class="card-title-sm">Session record</h2></div>
                 <div class="card-body">
                     <dl class="dl-grid mb-0">
@@ -75,15 +70,15 @@
             </div>
         </div>
         <div class="col-lg-7">
-            <div class="card">
+            <div class="card h-100">
                 <div class="card-header">
                     <h2 class="card-title-sm">Students ({{ $booking->number_of_students }})</h2>
                     <div class="card-sub">With the computer unit each student used, if assigned</div>
                 </div>
                 @if ($canManage)
                     <div class="table-responsive">
-                        <table class="table">
-                            <thead><tr><th>#</th><th>Student name</th><th>Computer unit</th></tr></thead>
+                        <table class="table table-centered">
+                            <thead><tr><th style="width:64px">#</th><th>Student name</th><th>Computer unit</th></tr></thead>
                             <tbody>
                             @forelse ($booking->students as $s)
                                 <tr>

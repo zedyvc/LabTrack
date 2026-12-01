@@ -19,7 +19,7 @@ class Dashboard
         'report_cta' => ['Report a problem', 'side', 'bi-exclamation-triangle', 'A shortcut for reporting broken equipment'],
         'attention' => ['Needs attention', 'side', 'bi-bell', 'Reports, tasks, and reminders waiting for you'],
         'recent_issues' => ['Recent issue reports', 'side', 'bi-inbox', 'The latest problem reports'],
-        'equipment_health' => ['Equipment health', 'side', 'bi-heart-pulse', 'Working, under repair, and defective units'],
+        'equipment_health' => ['Equipment health', 'main', 'bi-heart-pulse', 'Working, under repair, and defective units'],
     ];
 
     /** Role defaults: [order, hidden]. "Technician" = Laboratory Custodian (staff). */

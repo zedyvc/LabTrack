@@ -1,0 +1,7 @@
+@extends('errors.layout')
+@section('code', '503')
+@section('title', 'Under maintenance')
+@section('tone', 'info')
+@section('icon', 'bi-tools')
+@section('heading', 'LabTrack is being updated')
+@section('message', 'Please try again in a few minutes.')

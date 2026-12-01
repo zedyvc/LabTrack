@@ -1,0 +1,7 @@
+@extends('errors.layout')
+@section('code', '403')
+@section('title', 'No access')
+@section('tone', 'warning')
+@section('icon', 'bi-shield-lock')
+@section('heading', 'You do not have access to this page')
+@section('message', $exception->getMessage() && ! str_contains($exception->getMessage(), 'This action') ? $exception->getMessage().' Ask the administrator if you need it.' : 'Your account role does not include this page. Ask the administrator if you need it.')

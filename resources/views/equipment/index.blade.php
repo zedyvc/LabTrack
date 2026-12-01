@@ -31,8 +31,10 @@
 
     <div class="card">
         <form method="GET">
+            <x-keep-per-page />
             <div class="toolbar">
                 <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm search" placeholder="Search property no., name, or serial" aria-label="Search equipment">
+                <button type="submit" class="visually-hidden" tabindex="-1">Search</button>
                 <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Status">
                     <option value="active" @selected($status === 'active')>In service</option>
                     @foreach (Equipment::STATUSES as $s)
@@ -40,39 +42,29 @@
                     @endforeach
                     <option value="all" @selected($status === 'all')>Everything</option>
                 </select>
-                <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#equipFilters" aria-expanded="{{ $moreActive ? 'true' : 'false' }}" aria-controls="equipFilters">
-                    <i class="bi bi-funnel me-1" aria-hidden="true"></i>More filters @if ($moreActive)<span class="filter-count">{{ $moreActive }}</span>@endif
-                </button>
-                <button class="btn btn-sm btn-light" aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
-                <span class="ms-auto cell-sub">{{ $equipment->total() }} unit(s)</span>
-            </div>
-            <div class="collapse toolbar-more {{ $moreActive ? 'show' : '' }}" id="equipFilters">
-                <div class="toolbar">
-                    <label class="small text-muted" for="f-type">Type</label>
-                    <select id="f-type" name="type" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
-                        <option value="">All types</option>
-                        @foreach (Equipment::TYPES as $t)
-                            <option value="{{ $t }}" @selected($type === $t)>{{ $t }}</option>
+                <select name="type" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Type">
+                    <option value="">All types</option>
+                    @foreach (Equipment::TYPES as $t)
+                        <option value="{{ $t }}" @selected($type === $t)>{{ $t }}</option>
+                    @endforeach
+                </select>
+                @if ($multiLab)
+                    <select name="lab" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Laboratory">
+                        <option value="">All labs</option>
+                        @foreach ($labs as $l)
+                            <option value="{{ $l->id }}" @selected((string) $labFilter === (string) $l->id)>{{ $l->name }}</option>
                         @endforeach
                     </select>
-                    @if ($multiLab)
-                        <label class="small text-muted" for="f-lab">Laboratory</label>
-                        <select id="f-lab" name="lab" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
-                            <option value="">All labs</option>
-                            @foreach ($labs as $l)
-                                <option value="{{ $l->id }}" @selected((string) $labFilter === (string) $l->id)>{{ $l->name }}</option>
-                            @endforeach
-                        </select>
-                    @endif
-                    @if ($moreActive)<a href="{{ route('equipment.index', array_filter(['q' => $search, 'status' => $status])) }}" class="small ms-auto">Clear</a>@endif
-                </div>
+                @endif
+                @if ($moreActive)<a href="{{ route('equipment.index', array_filter(['q' => $search, 'status' => $status])) }}" class="small">Clear</a>@endif
+                <span class="ms-auto cell-sub">{{ $equipment->total() }} unit(s)</span>
             </div>
         </form>
 
         <div class="table-responsive">
             <table class="table table-hover table-cards">
                 <thead>
-                <tr><th>Property no.</th><th>Equipment</th><th>Location</th><th>Status</th><th class="text-end">Actions</th></tr>
+                <tr><th>Property no.</th><th>Equipment</th><th>Location</th><th>Status</th><th class="text-center">Actions</th></tr>
                 </thead>
                 <tbody>
                 @forelse ($equipment as $e)
@@ -90,7 +82,7 @@
                         </td>
                         <td data-label="Location"><div>{{ $e->location ?: '—' }}@if ($multiLab && $e->lab)<div class="cell-sub">{{ $e->lab->name }}</div>@endif</div></td>
                         <td data-label="Status"><x-pill :variant="Equipment::statusBadge($e->status)">{{ $e->status === 'Under Repair' ? 'Under repair' : $e->status }}</x-pill></td>
-                        <td class="text-end text-nowrap cell-actions">
+                        <td class="text-center text-nowrap cell-actions">
                             <div class="actions">
                                 @if ($user->canDo('equipment', 'edit'))
                                     <button class="btn btn-act btn-soft-secondary" data-bs-toggle="modal" data-bs-target="#equipmentModal"
@@ -132,9 +124,7 @@
                 </tbody>
             </table>
         </div>
-        @if ($equipment->hasPages())
-            <div class="card-body border-top py-2">{{ $equipment->links() }}</div>
-        @endif
+        <x-table-foot :rows="$equipment" />
     </div>
 @endsection
 

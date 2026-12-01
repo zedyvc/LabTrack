@@ -50,7 +50,7 @@
                     <td>{{ $r->id }}</td><td>{{ $r->report_date->format('M j, Y') }}</td>
                     <td>{{ $r->equipment->property_no }}<br><small>{{ $r->equipment->name }}</small></td>
                     <td>{{ $r->description }}</td><td>{{ $r->priority }}</td><td>{{ $r->reporter->name }}</td><td>{{ $r->photo_path ? 'Yes' : 'No' }}</td>
-                    <td>{{ \App\Models\IssueReport::LABELS[$r->status] }} ({{ $r->status }})</td>
+                    <td>{{ \App\Models\IssueReport::LABELS[$r->status] }}</td>
                 </tr>
             @empty
                 <tr><td colspan="8" class="empty">No records.</td></tr>

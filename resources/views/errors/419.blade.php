@@ -1,0 +1,7 @@
+@extends('errors.layout')
+@section('code', '419')
+@section('title', 'Page expired')
+@section('tone', 'info')
+@section('icon', 'bi-clock-history')
+@section('heading', 'This page was open too long')
+@section('message', 'For your security, forms expire after a while. Go back, refresh the page, and try again. Nothing was saved.')

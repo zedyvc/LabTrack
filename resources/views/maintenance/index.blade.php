@@ -32,8 +32,10 @@
 
     <div class="card">
         <form method="GET">
+            <x-keep-per-page />
             <div class="toolbar">
                 <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm search" placeholder="Search task, unit, or technician" aria-label="Search tasks">
+                <button type="submit" class="visually-hidden" tabindex="-1">Search</button>
                 <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Status">
                     <option value="">All statuses</option>
                     <option value="open" @selected($status === 'open')>Not completed</option>
@@ -42,29 +44,20 @@
                         <option value="{{ $s }}" @selected($status === $s)>{{ $s === 'In Progress' ? 'In progress' : $s }}</option>
                     @endforeach
                 </select>
-                <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#taskFilters" aria-expanded="{{ $moreActive ? 'true' : 'false' }}" aria-controls="taskFilters">
-                    <i class="bi bi-funnel me-1" aria-hidden="true"></i>More filters @if ($moreActive)<span class="filter-count">{{ $moreActive }}</span>@endif
-                </button>
-                <button class="btn btn-sm btn-light" aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
+                <select name="priority" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Priority">
+                    <option value="">Any priority</option>
+                    @foreach (MaintenanceTask::PRIORITIES as $p)
+                        <option value="{{ $p }}" @selected($priority === $p)>{{ $p }} priority</option>
+                    @endforeach
+                </select>
+                @if ($moreActive)<a href="{{ route('maintenance.index', array_filter(['q' => $search, 'status' => $status])) }}" class="small">Clear</a>@endif
                 <span class="ms-auto cell-sub">{{ $tasks->total() }} task(s)</span>
-            </div>
-            <div class="collapse toolbar-more {{ $moreActive ? 'show' : '' }}" id="taskFilters">
-                <div class="toolbar">
-                    <label class="small text-muted" for="f-priority">Priority</label>
-                    <select id="f-priority" name="priority" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
-                        <option value="">Any</option>
-                        @foreach (MaintenanceTask::PRIORITIES as $p)
-                            <option value="{{ $p }}" @selected($priority === $p)>{{ $p }}</option>
-                        @endforeach
-                    </select>
-                    @if ($moreActive)<a href="{{ route('maintenance.index', array_filter(['q' => $search, 'status' => $status])) }}" class="small ms-auto">Clear</a>@endif
-                </div>
             </div>
         </form>
 
         <div class="table-responsive">
             <table class="table table-hover table-cards">
-                <thead><tr><th>Equipment</th><th>Task</th><th>Date</th><th>Assigned to</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <thead><tr><th>Equipment</th><th>Task</th><th>Date</th><th>Assigned to</th><th>Status</th><th class="text-center">Actions</th></tr></thead>
                 <tbody>
                 @forelse ($tasks as $t)
                     @php $overdue = $t->isOverdue(); @endphp
@@ -93,39 +86,17 @@
                         </td>
                         <td data-label="Assigned to"><div>{{ $t->assignee?->name ?? '—' }}@if ($t->technician)<div class="cell-sub">{{ $t->technician }}</div>@endif</div></td>
                         <td data-label="Status"><x-pill :variant="MaintenanceTask::statusBadge($t->status)">{{ $t->status === 'In Progress' ? 'In progress' : $t->status }}</x-pill></td>
-                        <td class="text-end text-nowrap cell-actions">
-                            <div class="actions">
-                                @if ($user->canDo('maintenance', 'edit') && $t->status !== 'Completed')
-                                    <button class="btn btn-act btn-soft-success" data-bs-toggle="modal" data-bs-target="#completeModal"
-                                            data-action="{{ route('maintenance.complete', $t) }}" data-method="PATCH" data-title="Complete: {{ $t->equipment->property_no }}"
-                                            data-fill="{{ json_encode(['completed_at' => today()->toDateString(), 'actions_taken' => $t->actions_taken, 'parts_used' => $t->parts_used, 'cost' => $t->cost !== null ? (string) $t->cost : '', 'mark_working' => 1]) }}">
-                                        <i class="bi bi-check-lg" aria-hidden="true"></i> Complete
-                                    </button>
-                                @endif
-                                @if ($user->canDo('maintenance', 'edit') || $user->canDo('maintenance', 'delete'))
-                                    <div class="dropdown">
-                                        <button class="btn btn-icon btn-ghost" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions for task #{{ $t->id }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            @if ($user->canDo('maintenance', 'edit'))
-                                                <li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#taskModal"
-                                                            data-action="{{ route('maintenance.update', $t) }}" data-method="PUT" data-title="Edit Maintenance Task" data-submit="Save Changes"
-                                                            data-fill="{{ json_encode($t->only(['equipment_id', 'issue_report_id', 'task', 'priority', 'assigned_to', 'technician', 'status', 'actions_taken', 'parts_used']) + ['cost' => $t->cost !== null ? (string) $t->cost : '', 'scheduled_date' => $t->scheduled_date?->toDateString(), 'completed_at' => $t->completed_at?->toDateString()]) }}">
-                                                        <i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit</button></li>
-                                            @endif
-                                            @if ($user->canDo('maintenance', 'delete'))
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <form method="POST" action="{{ route('maintenance.destroy', $t) }}" data-confirm="“{{ \Illuminate\Support\Str::limit($t->task, 60) }}” on {{ $t->equipment->property_no }} will be moved to the recycle bin. The administrator can restore it."
-                                                          data-confirm-title="Delete maintenance task?" data-confirm-ok="Move to recycle bin" data-confirm-variant="danger">
-                                                        @csrf @method('DELETE')
-                                                        <button class="dropdown-item text-danger"><i class="bi bi-trash me-2" aria-hidden="true"></i>Delete</button>
-                                                    </form>
-                                                </li>
-                                            @endif
-                                        </ul>
-                                    </div>
-                                @endif
-                            </div>
+                        <td class="text-center text-nowrap cell-actions">
+                            <x-row-actions :label="'task #'.$t->id" :actions="[
+                                ['icon' => 'bi-check2-circle', 'label' => 'Mark complete', 'variant' => 'success', 'show' => $user->canDo('maintenance', 'edit'), 'enabled' => $t->status !== 'Completed', 'reason' => 'This task is already completed', 'modal' => '#completeModal',
+                                 'attrs' => ['data-action' => route('maintenance.complete', $t), 'data-method' => 'PATCH', 'data-title' => 'Complete: '.$t->equipment->property_no,
+                                             'data-fill' => json_encode(['completed_at' => today()->toDateString(), 'actions_taken' => $t->actions_taken, 'parts_used' => $t->parts_used, 'cost' => $t->cost !== null ? (string) $t->cost : '', 'mark_working' => 1])]],
+                                ['icon' => 'bi-pencil', 'label' => 'Edit', 'variant' => 'primary', 'show' => $user->canDo('maintenance', 'edit'), 'modal' => '#taskModal',
+                                 'attrs' => ['data-action' => route('maintenance.update', $t), 'data-method' => 'PUT', 'data-title' => 'Edit Maintenance Task', 'data-submit' => 'Save Changes',
+                                             'data-fill' => json_encode($t->only(['equipment_id', 'issue_report_id', 'task', 'priority', 'assigned_to', 'technician', 'status', 'actions_taken', 'parts_used']) + ['cost' => $t->cost !== null ? (string) $t->cost : '', 'scheduled_date' => $t->scheduled_date?->toDateString(), 'completed_at' => $t->completed_at?->toDateString()])]],
+                                ['icon' => 'bi-trash', 'label' => 'Delete', 'variant' => 'danger', 'show' => $user->canDo('maintenance', 'delete'),
+                                 'form' => route('maintenance.destroy', $t), 'method' => 'DELETE', 'confirm' => ['data-confirm' => '“'.\Illuminate\Support\Str::limit($t->task, 60).'” on '.$t->equipment->property_no.' will be moved to the recycle bin. The administrator can restore it.', 'data-confirm-title' => 'Delete maintenance task?', 'data-confirm-ok' => 'Move to recycle bin', 'data-confirm-variant' => 'danger']],
+                            ]" />
                         </td>
                     </tr>
                 @empty
@@ -134,9 +105,7 @@
                 </tbody>
             </table>
         </div>
-        @if ($tasks->hasPages())
-            <div class="card-body border-top py-2">{{ $tasks->links() }}</div>
-        @endif
+        <x-table-foot :rows="$tasks" />
     </div>
 @endsection
 

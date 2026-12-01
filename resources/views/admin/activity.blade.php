@@ -20,6 +20,7 @@
             <x-export-menu type="activity" :dated="true" label="the activity log" :from="$filters['from'] ?? null" :to="$filters['to'] ?? null" />
         </div>
         <form method="GET" class="toolbar">
+            <x-keep-per-page />
             <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control form-control-sm search" placeholder="Search description…" aria-label="Search">
             <select name="user" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()" aria-label="User">
                 <option value="">All users</option>
@@ -41,13 +42,13 @@
             </select>
             <div class="input-group input-group-sm" style="width:auto">
                 <span class="input-group-text">From</span>
-                <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="form-control form-control-sm" aria-label="From">
+                <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="form-control form-control-sm" aria-label="From" onchange="this.form.submit()">
             </div>
             <div class="input-group input-group-sm" style="width:auto">
                 <span class="input-group-text">To</span>
-                <input type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="form-control form-control-sm" aria-label="To">
+                <input type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="form-control form-control-sm" aria-label="To" onchange="this.form.submit()">
             </div>
-            <button class="btn btn-sm btn-light" aria-label="Apply"><i class="bi bi-search"></i></button>
+            <button type="submit" class="visually-hidden" tabindex="-1">Search</button>
             @if (array_filter($filters))<a href="{{ route('admin.activity') }}" class="btn btn-sm btn-link">Clear</a>@endif
         </form>
         <div class="table-responsive">
@@ -79,8 +80,6 @@
                 </tbody>
             </table>
         </div>
-        @if ($logs->hasPages())
-            <div class="card-body border-top py-2">{{ $logs->links() }}</div>
-        @endif
+        <x-table-foot :rows="$logs" />
     </div>
 @endsection

@@ -19,6 +19,7 @@
         const collapsed = root.getAttribute('data-sidebar') === 'collapsed';
         collapseBtns.forEach(b => {
             b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            b.setAttribute('aria-label', collapsed ? 'Expand menu' : 'Collapse menu');
             const label = $('.lt-label', b);
             if (label) label.textContent = collapsed ? 'Expand menu' : 'Collapse menu';
             b.setAttribute('data-nav-tip', (collapsed ? 'Expand menu' : 'Collapse menu') + ' (Ctrl+B)');
@@ -70,7 +71,8 @@
     if (window.bootstrap && sidebar) {
         $$('[data-nav-tip]', sidebar).forEach(el => {
             const tip = new bootstrap.Tooltip(el, { title: () => el.getAttribute('data-nav-tip'), placement: 'right', trigger: 'hover focus', container: 'body', customClass: 'nav-tooltip' });
-            el.addEventListener('show.bs.tooltip', e => { if (!isCollapsed()) e.preventDefault(); });
+            // The edge collapse button has no visible label, so its tooltip always shows; the others only on the icon rail.
+            el.addEventListener('show.bs.tooltip', e => { if (!isCollapsed() && !el.hasAttribute('data-sidebar-toggle')) e.preventDefault(); });
             el.addEventListener('click', () => tip.hide());
         });
     }
@@ -408,40 +410,77 @@
 
     const rosterData = $('#roster-data');
     if (rosterData && studentList) {
+        /* Choosing a class list under "Section" fills the teacher, the purpose (subject),
+           and the students with their usual computers (seat plan). */
         const rosters = JSON.parse(rosterData.textContent || '{}');
+        const pick = $('#section-pick');
         const sectionInput = $('input[name="section"]');
         const teacherInput = $('input[name="teacher_in_charge"]');
-        const loadBtn = $('#load-roster');
+        const purposeInput = $('input[name="purpose"]');
         const hint = $('#roster-hint');
-        const find = () => {
-            const key = Object.keys(rosters).find(k => k.toLowerCase() === (sectionInput.value || '').trim().toLowerCase());
-            return key ? { name: key, ...rosters[key] } : null;
+        const tpl = $('#student-row-template');
+        let index = parseInt(studentList.getAttribute('data-next-index') || '0', 10) + 1000;
+
+        // Overwrite a field only when it is empty or still holds what we filled in last time.
+        const fill = (input, value) => {
+            if (!input || !value) return;
+            if (!input.value.trim() || input.value === input.dataset.autofilled) {
+                input.value = value;
+                input.dataset.autofilled = value;
+            }
         };
-        const refresh = () => {
-            const r = find();
-            if (loadBtn) loadBtn.disabled = !r || !r.students.length;
-            if (hint) hint.textContent = r ? `Class list found: ${r.students.length} student(s).` : 'Type a section with a saved class list to load its students.';
-        };
-        sectionInput?.addEventListener('input', refresh);
-        loadBtn?.addEventListener('click', () => {
-            const r = find();
+        const namedRows = () => $$('.student-row input[type="text"]', studentList).filter(i => i.value.trim());
+
+        const applyRoster = (name, ask) => {
+            const r = rosters[name];
             if (!r) return;
-            const named = $$('.student-row input[type="text"]', studentList).filter(i => i.value.trim());
-            if (named.length && !window.confirm(`Replace the ${named.length} name(s) already entered with the class list of ${r.name}?`)) return;
+            fill(teacherInput, r.teacher);
+            fill(purposeInput, r.subject);
+            if (!r.students.length) {
+                if (hint) hint.textContent = `${name} has no students saved yet. Add them below, or edit the class list.`;
+                return;
+            }
+            const named = namedRows().length;
+            if (ask && named && !window.confirm(`Replace the ${named} student(s) already entered with the class list of ${name}?`)) return;
+
             $$('.student-row', studentList).forEach(row => row.remove());
-            const tpl = $('#student-row-template');
-            let index = parseInt(studentList.getAttribute('data-next-index') || '0', 10) + 1000;
-            r.students.forEach(name => {
+            const unseated = [];
+            r.students.forEach(s => {
                 const wrap = document.createElement('div');
                 wrap.innerHTML = tpl.innerHTML.replaceAll('__INDEX__', index++).trim();
                 const row = wrap.firstElementChild;
-                $('input[type="text"]', row).value = name;
+                $('input[type="text"]', row).value = s.name;
+                const sel = $('select.unit-select', row);
+                if (s.equipment_id) {
+                    // The usual PC may since have broken or been archived: then it is not in the list.
+                    const opt = sel && $$('option', sel).find(o => o.value === String(s.equipment_id));
+                    if (opt) sel.value = opt.value; else unseated.push(s.name);
+                }
                 studentList.appendChild(row);
             });
-            if (teacherInput && !teacherInput.value.trim() && r.teacher) teacherInput.value = r.teacher;
-            studentList.dispatchEvent(new Event('input'));
+            studentList.dispatchEvent(new Event('change'));
+            if (hint) {
+                const seated = r.students.length - unseated.length - r.students.filter(s => !s.equipment_id).length;
+                hint.innerHTML = `<i class="bi bi-check-circle text-success me-1"></i>Filled from the class list of <b>${escapeHtml(name)}</b>: ${r.students.length} student(s), ${seated} with their usual PC.`
+                    + (unseated.length ? ` <span class="text-warning">Usual PC not available for: ${escapeHtml(unseated.join(', '))}.</span>` : '');
+            }
+        };
+
+        pick?.addEventListener('change', () => {
+            const v = pick.value;
+            const other = v === '__other';
+            sectionInput.classList.toggle('d-none', !other);
+            if (other) {
+                if (rosters[sectionInput.value]) sectionInput.value = '';
+                sectionInput.focus();
+            } else {
+                sectionInput.value = v;
+                applyRoster(v, true);
+            }
         });
-        refresh();
+
+        // Opened with a class already chosen (e.g. "New booking for this section") and no students yet: fill it in.
+        if (pick && rosters[pick.value] && !namedRows().length) applyRoster(pick.value, false);
     }
 
     $$('[data-toggle-target]').forEach(cb => {
@@ -451,26 +490,68 @@
         update();
     });
 
-    /* ---------- Colour theme (light / dark / same as device) ---------- */
+    /* ---------- Row actions: show every icon; fold into "⋯" only when the table no longer fits ---------- */
+    const actionTables = $$('.table-responsive').filter(w => w.querySelector('.row-actions'));
+    const fitRowActions = w => {
+        w.classList.remove('ra-compact');
+        if (w.scrollWidth > w.clientWidth + 1) w.classList.add('ra-compact');
+    };
+    if (actionTables.length) {
+        actionTables.forEach(fitRowActions);
+        if ('ResizeObserver' in window) {
+            // React to width changes only (the sidebar folding, window resizing), never to our own re-layout.
+            const widths = new WeakMap();
+            const ro = new ResizeObserver(entries => entries.forEach(entry => {
+                const w = Math.round(entry.contentRect.width);
+                if (widths.get(entry.target) === w) return;
+                widths.set(entry.target, w);
+                fitRowActions(entry.target);
+            }));
+            actionTables.forEach(w => ro.observe(w));
+        } else {
+            window.addEventListener('resize', () => actionTables.forEach(fitRowActions));
+        }
+    }
+
+    /* ---------- Sidebar groups: fold / unfold, remembered on this device ---------- */
+    const NAV_OPEN_KEY = 'lt-nav-open';
+    $$('[data-nav-group] > .lt-nav-label').forEach(btn => btn.addEventListener('click', () => {
+        const group = btn.parentElement;
+        const open = group.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        try {
+            const key = group.getAttribute('data-nav-group');
+            const list = JSON.parse(localStorage.getItem(NAV_OPEN_KEY) || '[]').filter(k => k !== key);
+            if (open) list.push(key);
+            localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(list));
+        } catch (_) { /* storage blocked: still works for this page */ }
+    }));
+
+    /* ---------- Colour theme: one button toggles light <-> dark ----------
+       Until the user picks one, the theme follows the device. */
     const THEME_KEY = 'lt-theme';
     const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     const themePref = () => { try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (_) { return 'auto'; } };
+    const isDark = () => document.documentElement.getAttribute('data-bs-theme') === 'dark';
     function applyTheme(pref) {
         const dark = pref === 'dark' || (pref === 'auto' && !!mq && mq.matches);
         const root = document.documentElement;
         const changed = root.getAttribute('data-bs-theme') !== (dark ? 'dark' : 'light');
         root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
         root.setAttribute('data-theme-pref', pref);
-        $$('[data-theme-icon]').forEach(i => { i.className = 'bi ' + (pref === 'auto' ? 'bi-circle-half' : dark ? 'bi-moon-stars' : 'bi-sun'); });
-        $$('[data-theme-set]').forEach(b => {
-            const on = b.getAttribute('data-theme-set') === pref;
-            b.setAttribute('aria-pressed', on ? 'true' : 'false');
-            $('.bi-check2', b)?.classList.toggle('d-none', !on);
+        // The icon shows what a click will switch to.
+        const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        $$('[data-theme-toggle]').forEach(b => {
+            b.setAttribute('aria-label', label);
+            b.setAttribute('data-tip', label);
+            window.bootstrap?.Tooltip.getInstance(b)?.setContent({ '.tooltip-inner': label });
+            const icon = $('[data-theme-icon]', b);
+            if (icon) icon.className = 'bi ' + (dark ? 'bi-sun' : 'bi-moon-stars');
         });
         if (changed) document.dispatchEvent(new CustomEvent('lt:theme', { detail: { dark } }));
     }
-    $$('[data-theme-set]').forEach(b => b.addEventListener('click', () => {
-        const pref = b.getAttribute('data-theme-set');
+    $$('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+        const pref = isDark() ? 'light' : 'dark';
         try { localStorage.setItem(THEME_KEY, pref); } catch (_) { /* storage blocked: still applies for this page */ }
         applyTheme(pref);
     }));
